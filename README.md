@@ -95,3 +95,7 @@ HTML, CSS et JavaScript sans framework, [PeerJS](https://peerjs.com) (connexion 
 ## Auteur
 
 **GUELACHE Hocine**, étudiant en Génie Logiciel à l’Université de Béjaïa.
+
+## Licence
+
+© 2026 GUELACHE Hocine. Tous droits réservés. Voir [LICENSE](LICENSE).

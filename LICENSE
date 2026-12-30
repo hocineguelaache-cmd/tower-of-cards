@@ -1,0 +1,24 @@
+Copyright (c) 2026 GUELACHE Hocine. Tous droits réservés / All rights reserved.
+
+FRANÇAIS
+Ce projet (« Tower of Cards » : code source, interface, visuels, captures et
+documentation) appartient à son auteur. Aucune licence open source n'est accordée.
+
+Sont autorisés : jouer au jeu via son adresse officielle et consulter le code
+à titre personnel.
+
+Sont interdits sans autorisation écrite préalable de l'auteur : copier, modifier,
+redistribuer, héberger ailleurs, vendre, utiliser à des fins commerciales ou
+présenter tout ou partie de ce projet comme son propre travail (y compris dans
+un rendu universitaire).
+
+Les bibliothèques tierces (PeerJS, QRCode.js) et les polices restent soumises
+à leurs propres licences. Les droits accordés à GitHub par ses conditions
+d'utilisation restent applicables. Le projet est fourni sans aucune garantie.
+
+ENGLISH
+No open-source license is granted. You may play the game at its official address
+and view the code for personal reference. Copying, modifying, redistributing,
+re-hosting, selling, commercial use or claiming any part of this project as your
+own requires the author's prior written permission. Third-party components keep
+their own licenses. Provided "as is", without warranty.
