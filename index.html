@@ -87,6 +87,7 @@ button{font:700 italic 20px 'Barlow Condensed',sans-serif;border:2px solid #a4ee
 html,body{overscroll-behavior:none}body{height:100vh;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 #board{touch-action:none;min-height:0}input{user-select:text}
 @media(max-width:600px){
+#board::after{display:none!important}
 #board{margin:3px;border-width:6px;border-radius:18px}
 .tag{font-size:14px;padding:2px 8px}#msg{font-size:18px;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #log{font-size:12px;max-width:60%;overflow:hidden;text-overflow:ellipsis}#deckn{font-size:13px}
@@ -112,20 +113,23 @@ let NP=2,ON=null,S,sel=new Set,timer,sure,els={};
 const pw=c=>ty(c)=='gold'?2:1,val=g=>{const n=g.filter(c=>!['double','barrier'].includes(ty(c))).length;return 25*(n*(n-1)/2+1)*(g.some(c=>ty(c)=='double')?2:1)},score=p=>S.tow[p].reduce((s,g)=>s+val(g),0),who=p=>ON?ON.names[(p+ON.me)%S.hand.length]:p?'Ordi '+p:'Vous';
 const usable=(c,t)=>[t,'gold','silver'].includes(ty(c));
 function log(t){S.log=[t,...S.log].slice(0,3)}
-function fill(p){while((p||ON)&&S.hand[p].length<6&&S.deck.length)S.hand[p].push(S.deck.pop())}
+let SEEN=0;
+const bot=p=>{const g=(p+ON.me)%S.hand.length;return g>=ON.h||ON.gone.includes(g)};
+const win=p=>{if(ON){S.w=S.w||[];S.w[p]=(S.w[p]||0)+1}else if(!p)S.win=7};
+function fill(p){while((ON?bot(p):p)&&S.hand[p].length<6&&S.deck.length)S.hand[p].push(S.deck.pop())}
 function start(){const d=[];[...T].sort(()=>Math.random()-.5).slice(0,4).forEach(n=>d.push(...Array(NP>2?40:22).fill(n)));
 Object.entries({gold:[4,8],silver:[8,14],double:[4,8],action:[4,8],stop:[3,6],barrier:[4,8],cutter:[4,8],selector:[3,6],shield:[4,8]}).forEach(([n,q])=>d.push(...Array(q[NP>2?1:0]).fill(n)));
 for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
 d.forEach((n,i)=>d[i]=n+'.'+i);S={skip:[],step:1,deck:d,hand:Array.from({length:NP},()=>d.splice(0,5)),tow:Array.from({length:NP},()=>[]),pile:[],log:[],turn:Math.random()*NP|0,left:2,fight:null,last:false,over:false};
-sel.clear();log(who(S.turn)+(S.turn||ON?' commence.':' commencez.'));fill(S.turn);if(!S.turn)S.win=7;render()}
+sel.clear();log(who(S.turn)+(S.turn||ON?' commence.':' commencez.'));fill(S.turn);win(S.turn);render()}
 function take(p,ids){const c=ids.map(i=>S.hand[p][i]);S.hand[p]=S.hand[p].filter((_,i)=>!ids.includes(i));return c}
 function build(p,ids){S.tow[p].push(take(p,ids).sort((a,b)=>T.includes(ty(b))-T.includes(ty(a))));S.left--;log(who(p)+' : étage construit.')}
 function burn(p,i){S.pile.push(...take(p,[].concat(i)));S.left--;log(who(p)+' : carte brûlée ('+ty(S.pile.at(-1))+').')}
 function recover(p,ids){const t=ty(S.hand[p][ids[0]]),k=S.pile.map(ty).lastIndexOf(t);const g=take(p,ids);g.push(...S.pile.splice(k,1));S.tow[p].push(g);S.left--;log(who(p)+' : '+t+' récupéré.')}
 const actor=()=>S.fight?(S.fight.def?S.fight.vic:S.fight.att):S.turn;
 function attack(p,q,j=S.tow[q].length-1){const g=S.tow[q][j];S.left--;S.fight={att:p,vic:q,idx:j,bar:[S.cutb,S.cutb=null][0],def:false,type:ty(g[0]),need:0,cards:[]};log(who(p)+' : attaque sur '+ty(g[0])+'.')}
-function strike(ids){const f=S.fight,p=actor(),c=take(p,ids);log(who(p)+' joue '+c.length+' carte(s) de sa main : '+c.map(ty).join(', '));f.cards.push(...c);f.need=c.reduce((s,x)=>s+pw(x),0);f.def=!f.def;if(f.def)S.cd=10;fill(p);if(!p)S.win=7}
-function yieldFight(){const f=S.fight,g=S.tow[f.vic][f.idx];g.push(...f.cards);if(f.def){S.tow[f.att].push(S.tow[f.vic].splice(f.idx,1)[0]);log(who(f.att)+' gagne un groupe de '+g.length+' !')}else log(who(f.vic)+' garde un groupe de '+g.length+'.');fill(f.att);fill(f.vic);if(!f.att||!f.vic)S.win=7;S.fight=null}
+function strike(ids){const f=S.fight,p=actor(),c=take(p,ids);log(who(p)+' joue '+c.length+' carte(s) de sa main : '+c.map(ty).join(', '));f.cards.push(...c);f.need=c.reduce((s,x)=>s+pw(x),0);f.def=!f.def;if(f.def)S.cd=10;fill(p);win(p)}
+function yieldFight(){const f=S.fight,g=S.tow[f.vic][f.idx];g.push(...f.cards);if(f.def){S.tow[f.att].push(S.tow[f.vic].splice(f.idx,1)[0]);log(who(f.att)+' gagne un groupe de '+g.length+' !')}else log(who(f.vic)+' garde un groupe de '+g.length+'.');fill(f.att);fill(f.vic);win(f.att);win(f.vic);S.fight=null}
 const free=g=>!g.some(c=>ty(c)=='double');
 function dbl(p,i,j){S.tow[p][j].push(...take(p,[i]));S.left--;log(who(p)+(ty(S.tow[p][j].at(-1))=='double'?' : prix doublé !':' : groupe protégé !'))}
 function block(p,i,q){const[c]=take(p,[i]);S.skip[q]=c;S.left--;log(who(p)+' bloque '+who(q)+' pour un tour.');if(hasSh(q)){if(q||ON){discard(q,hasSh(q));S.pile.push(c);S.skip[q]=0;log(who(q)+' : Bouclier, blocage annulé !')}else S.ask=10}}
@@ -135,11 +139,11 @@ function discard(p,c){S.pile.push(...take(p,[S.hand[p].indexOf(c)]))}
 function cutBar(p,q,i,j=S.tow[q].length-1){const g=S.tow[q][j];S.cutb=g.find(c=>ty(c)=='barrier');S.pile.push(...take(p,[i]),...g.splice(g.findIndex(c=>ty(c)=='barrier'),1));log(who(p)+' casse la barrière !')}
 function steal(p,q,j){discard(p,S.hand[p].find(c=>ty(c)=='selector'));if(locked(S.tow[q][j]))cutBar(p,q,S.hand[p].findIndex(c=>ty(c)=='cutter'),j);attack(p,q,j);Object.assign(S.fight,{def:true,need:99,steal:1});log(who(p)+' : Selector, vol d’un groupe !');if(!hasSh(q))yieldFight();else S.cd=10}
 const hasSh=p=>S.hand[p].find(c=>ty(c)=='shield');
-function shield(p){const f=S.fight,g=S.tow[f.vic][f.idx],k=S.pile.indexOf(f.bar);discard(p,hasSh(p));g.push(...f.cards);if(k>=0)g.push(...S.pile.splice(k,1));log(who(p)+' : Bouclier, attaque annulée !');fill(f.att);fill(f.vic);if(!f.att||!f.vic)S.win=7;S.fight=null}
+function shield(p){const f=S.fight,g=S.tow[f.vic][f.idx],k=S.pile.indexOf(f.bar);discard(p,hasSh(p));g.push(...f.cards);if(k>=0)g.push(...S.pile.splice(k,1));log(who(p)+' : Bouclier, attaque annulée !');fill(f.att);fill(f.vic);win(f.att);win(f.vic);S.fight=null}
 function canMove(p){if(S.hand[p].some(c=>ty(c)=='double')&&S.tow[p].some(free))return true;const h=S.hand[p],t=h.map(ty);if(t.some((x,i)=>T.includes(x)&&t.some((y,k)=>k!=i&&(y=='silver'||y=='gold'))))return true;return t.includes('selector')&&S.tow.some((w,i)=>i!=p&&w.some(g=>!locked(g)||t.includes('cutter')))||t.some((x,i)=>T.includes(x)&&t.indexOf(x)!=i)||S.tow.some((w,i)=>i!=p&&w.length&&[w.at(-1)].some(g=>(!locked(g)||h.some(c=>ty(c)=='cutter'))&&h.some(c=>usable(c,ty(g[0])))))}
 function endTurn(){if(S.fight||S.over)return;S.pick=false;S.boost=0;if(S.skip[S.turn]){S.pile.push(S.skip[S.turn]);S.skip[S.turn]=0}else fill(S.turn);
 if(!S.deck.length&&!S.hand.some((h,p)=>canMove(p))){S.over=true;return}
-S.turn=(S.turn+S.step+S.hand.length)%S.hand.length;S.left=2;while(!S.skip[S.turn]&&!S.deck.length&&!canMove(S.turn))S.turn=(S.turn+1)%S.hand.length;if(S.skip[S.turn]){S.left=0;log(who(S.turn)+' : tour bloqué.')}else{fill(S.turn);if(!S.turn)S.win=7}}
+S.turn=(S.turn+S.step+S.hand.length)%S.hand.length;S.left=2;while(!S.skip[S.turn]&&!S.deck.length&&!canMove(S.turn))S.turn=(S.turn+1)%S.hand.length;if(S.skip[S.turn]){S.left=0;log(who(S.turn)+' : tour bloqué.')}else{fill(S.turn);win(S.turn)}}
 function best(t,need){const h=S.hand[actor()];let res=null,min=99;for(let m=1;m<1<<h.length;m++){const ids=h.map((_,i)=>i).filter(i=>m>>i&1);if(!ids.every(i=>usable(h[i],t)))continue;if(ids.reduce((s,i)=>s+pw(h[i]),0)<need)continue;const cost=ids.reduce((s,i)=>s+(ty(h[i])=='gold'?2.7:ty(h[i])=='silver'?1.4:1),0);if(cost<min){min=cost;res=ids}}return res}
 const same=t=>S.hand[actor()].flatMap((c,i)=>ty(c)==t?[i]:[]);
 const nb=p=>(p-S.step+S.hand.length)%S.hand.length,zone=q=>S.hand.length<3?'zA':[,'zL','zA','zR'][q];
@@ -172,11 +176,11 @@ else if(rv>=0&&(h.length>5||other&&best(ty(other[0]),1)))reverse(p,rv);
 else if(h.length&&(!S.deck.length||h.length>5&&S.left==2))burn(p,Math.max(0,h.findIndex(c=>T.includes(ty(c)))));
 else endTurn();
 render()}
-const canDraw=()=>!ON&&!S.over&&S.win>0&&S.deck.length>0&&S.hand[0].length<6;
+const canDraw=()=>!S.over&&S.win>0&&S.deck.length>0&&S.hand[0].length<6;
 function layout(){const B=$('board'),W=B.clientWidth,H=B.clientHeight,cw=Math.min(92,W/(W<600?4.6:5.4),H/(W<600?8:H<450?7:8.5)),ch=cw*4/3,at={};B.style.setProperty('--cw',cw+'px');
-const put=(c,x,y,z,o={})=>at[c]={x,y,z,r:0,s:1,...o},dx=W*.39,dy=H*.38;
-S.deck.forEach((c,i)=>put(c,dx-i*.06,dy-i*.12,i>>1,{back:1}));
-const kinds=[...new Set(S.pile.map(ty))];S.pile.forEach((c,i)=>{const k=kinds.indexOf(ty(c));put(c,W*.57+(k%2)*cw*.48,H*.35+(k>>1)*ch*.18,30+i,{s:.48,pile:1})});
+const put=(c,x,y,z,o={})=>at[c]={x,y,z,r:0,s:1,...o},ph=W<600,dx=cw*.45,dy=H*(S.hand.length>2?.14:.38);
+S.deck.forEach((c,i)=>put(c,dx-i*.03,dy-i*.06,i>>1,{back:1,s:.55}));
+const kinds=[...new Set(S.pile.map(ty))],kt=kinds.filter(x=>T.includes(x));S.pile.forEach((c,i)=>{const t=ty(c);if(ph){const k=T.includes(t)?1+kt.indexOf(t):0;put(c,W-cw*(S.hand.length>3?1.15:.3),H*.3+k*ch*.34,30+i,{s:.34,pile:1})}else{const k=kinds.indexOf(t);put(c,W*.57+(k%2)*cw*.48,H*.35+(k>>1)*ch*.18,30+i,{s:.48,pile:1})}});
 const N=S.hand.length;$('zL').hidden=N<3;$('zR').hidden=N<4;S.hand.forEach((h,p)=>{const n=h.length,t=S.tow[p],side=N>2&&p%2==1,d0=(n-1)/2,z=100+p*10;
 if(side){const L=p==1,u=cw*.42,gap=Math.min(u*1.45,H*.3/Math.max(t.length,1));
 h.forEach((c,i)=>put(c,L?cw*.08:W-cw*.08,H*.43+(i-d0)*Math.min(cw*.2,H*.25/n),z+i,{s:.42,r:(L?90:-90)+(i-d0)*(L?4:-4),back:1}));
@@ -195,8 +199,8 @@ if(!e){e=els[c]=document.createElement('div');e.innerHTML='<img alt="">';e.datas
 const out=e.deck&&!a.back||e.deck&&a.z>=100&&a.z<150;e.style.transitionDelay=out?wait++*.09+'s':'0s';e.deck=S.deck.includes(c);
 e.className='c'+(a.me?' me':'')+(a.on?' on':'')+(a.top?' top':'')+(a.hit?' hit':'')+(a.off?' off':'');e.me=a.me;e.pile=a.pile;e.claim=a.claim;e.style.zIndex=a.z;e.style.transform=tr(a);
 const src=IMG[a.back?'back':ty(c)],im=e.firstChild;if(im.getAttribute('src')!=src){im.src=src;im.alt=a.back?'carte cachée':ty(c)}}
-$('deckn').style.left=dx+'px';$('deckn').textContent='Pioche '+S.deck.length}
-function render(){if(!S.fight&&!S.deck.length&&!S.hand.some((h,p)=>canMove(p)))S.over=true;clearTimeout(timer);const f=S.fight,me=!S.over&&actor()==0,h=S.hand[0],c=[...sel].map(i=>h[i]),n=c.map(ty);layout();
+$('deckn').style.left=dx+'px';$('deckn').style.top=dy+ch*.32+'px';$('deckn').textContent='Pioche '+S.deck.length}
+function render(){if(ON){const n=(S.w||[])[0]||0;if(n!==SEEN){SEEN=n;S.win=7}}if(!S.fight&&!S.deck.length&&!S.hand.some((h,p)=>canMove(p)))S.over=true;clearTimeout(timer);const f=S.fight,me=!S.over&&actor()==0,h=S.hand[0],c=[...sel].map(i=>h[i]),n=c.map(ty);layout();
 $('p1').innerHTML=S.hand.slice(1).map((h,i)=>{const p=i+1,N=S.hand.length,pos=N>2&&p==1?'left:4px;top:23%':N>2&&p==3?'right:4px;top:23%':'left:50%;top:12%;transform:translateX(-50%)';return`<span style="${pos};color:${actor()==p?'#a4ee2c':'#fff'}">${who(p)} : ${score(p)}${S.skip[p]?' (bloqué)':''}</span>`}).join('');
 $('p0').innerHTML='Vous : '+score(0)+(S.turn==0&&!S.over?` <b class="n">${S.left}</b>`:'');
 $('msg').textContent=S.over?'Partie terminée':f?(me?(f.steal?`Vol ! Bouclier ou Passer : ${S.cd} s`:f.def?`Défendez (puissance ${f.need}) : ${S.cd} s`:'Attaquez ou passez'):who(actor())+' répond…'):me?'':'Tour adverse…';
@@ -255,9 +259,22 @@ $('act').onclick=e=>{const a=e.target.dataset.a;if(!a||actor()!=0)return;const i
 let leave=0;$('new').onclick=()=>{const b=$('new');if(!leave){b.textContent='Quitter ? Touchez encore';leave=setTimeout(()=>{leave=0;b.textContent='← Menu'},3000);return}
 clearTimeout(leave);leave=0;b.textContent='← Menu';clearTimeout(timer);S=null;sel.clear();Object.values(els).forEach(e=>e.remove());els={};PK.style.display='none';$('dlg').close();menu()};
 $('txt').onclick=e=>{const n=+e.target.dataset.n;if(n){NP=n;dlg.close();reset()}};
-$('help').onclick=()=>show('<h2>Règles</h2>2 actions par tour. Touchez pour sélectionner plusieurs cartes, puis glissez-les. Les cartes brûlées ou déjà jouées sont hors jeu. Combat : le gagnant ajoute au groupe toutes les cartes jouées, Gold et Silver comprises. Vous attaquez l’adversaire de votre choix. Construire : 2 cartes ou plus, avec au moins une carte de base ; on peut ajouter des cartes identiques, Silver et Gold, chacune compte comme une carte de base. Attaquer : seul le sommet adverse, avec le même type, Silver (1) ou Gold (2). Défendre avec une puissance au moins égale. Brûler : défausser 1 ou 2 cartes (1 action).  Au début de votre tour et après chaque attaque ou défense, vous avez 7 secondes pour toucher « Piocher » et remonter à 6 cartes. Double Prix : glissez-la sur un de vos groupes pour doubler sa valeur (1 action, une seule par groupe). Stop : glissez-la vers un adversaire pour le bloquer à son prochain tour (1 action) : il peut seulement se défendre. Double Action : glissez-la au centre pour avoir 4 actions ce tour. Barrière : glissez-la sur votre groupe pour le protéger (1 action). Bolt Cutter : attaquez un groupe protégé avec le Bolt Cutter et vos cartes ensemble. Selector : glissez-la seule sur n’importe quel groupe adverse pour le voler, sans carte de base (1 action). Groupe avec barrière : jouez Selector + Bolt Cutter ensemble. L’adversaire peut annuler le vol avec le Bouclier. La Barrière se pose seulement sur votre groupe du dessus. Bouclier Total : quand on vous attaque ou vous bloque, glissez-le au centre pour annuler l’attaque ou le blocage. La partie se termine quand la pioche est vide et que plus personne ne peut former ou attaquer.<br>Points par groupe de 2, 3, 4, 5 cartes : 50, 125, 225, 350. Chaque partie utilise 4 types de cartes. Paquet : 126 cartes à 2 joueurs, 234 à 4.');
+const BASE='Carte de base. Construisez un groupe avec au moins une carte de base, plus des cartes identiques, Silver ou Gold. Pour attaquer ou défendre un groupe, jouez le même type.';
+const INFO={house:['Maison',BASE],tv:['Télévision',BASE],milk:['Lait',BASE],car:['Voiture',BASE],bicycle:['Vélo',BASE],phone:['Téléphone',BASE],
+gold:['Gold','Remplace une carte de base avec une puissance de 2 en attaque ou en défense. Peut aussi compléter un groupe.'],
+silver:['Silver','Remplace une carte de base avec une puissance de 1. Peut aussi compléter un groupe.'],
+double:['Double Prix','Glissez-la sur un de vos groupes pour doubler sa valeur. Coûte 1 action, une seule par groupe.'],
+action:['Double Action','Glissez-la au centre pour avoir 2 actions de plus. Une seule fois par tour.'],
+stop:['Stop','Glissez-la vers un adversaire pour bloquer son prochain tour. Coûte 1 action.'],
+barrier:['Barrière','Protège votre groupe du dessus. Coûte 1 action.'],
+cutter:['Bolt Cutter','Casse une barrière : jouez-le avec vos cartes d’attaque ou avec le Selector.'],
+selector:['Selector','Glissez-la sur n’importe quel groupe adverse pour le voler, sans carte de base. Avec une barrière, ajoutez le Bolt Cutter.'],
+shield:['Bouclier','Annule une attaque, un vol ou un Stop. En ligne, il se joue tout seul contre Stop.']};
+$('help').onclick=()=>{show('<h2>Règles</h2><p>2 actions par tour. Construire : 2 cartes ou plus. Attaquer : le groupe du dessus. Défendre avec une puissance au moins égale. Brûler : défausser 1 ou 2 cartes. Le bouton « Piocher » remonte la main à 6 cartes (7 secondes).</p><div id="cards" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0"></div><div id="info" style="min-height:96px;border:1px solid #a4ee2c;border-radius:8px;padding:8px">Touchez une carte pour voir ce qu’elle fait.</div><form method="dialog" style="text-align:center;margin-top:10px"><button>Fermer</button></form>');
+Object.entries(INFO).forEach(([k,[name,text]])=>{if(!IMG[k])return;const im=new Image();im.src=IMG[k];im.alt=name;im.tabIndex=0;im.style.cssText='width:58px;cursor:pointer;margin:0';
+im.onclick=im.onfocus=()=>{$('cards').querySelectorAll('img').forEach(x=>x.style.outline='');im.style.outline='3px solid #a4ee2c';$('info').innerHTML='<b>'+name+'</b><br>'+text};$('cards').append(im)})};
 addEventListener('resize',()=>S&&render());
-$('draw').onclick=()=>{if(!canDraw())return;while(S.hand[0].length<6&&S.deck.length)S.hand[0].push(S.deck.pop());S.win=0;sel.clear();render()};
+$('draw').onclick=()=>{if(!canDraw())return;if(ON&&ON.me){HOST.send({draw:1});S.win=0;render();return}while(S.hand[0].length<6&&S.deck.length)S.hand[0].push(S.deck.pop());if(ON)S.v=(S.v||0)+1;S.win=0;sel.clear();render()};
 setInterval(()=>{const f=S&&S.fight;if(!f||S.over||!f.def||f.vic||S.cd==1&&G)return;if(!--S.cd){sel.clear();yieldFight();render()}else $('msg').textContent=f.steal?'Vol ! Bouclier ou Passer : '+S.cd+' s':'Défendez (puissance '+f.need+') : '+S.cd+' s'},1000);
 setInterval(()=>{if(!S||!(S.ask>0)||S.ask==1&&G)return;if(!--S.ask)render();else $('msg').textContent='Bloqué ! Jouez le Bouclier : '+S.ask+' s'},1000);
 setInterval(()=>{if(!S||!(S.win>0)||S.win==1&&G)return;if(!--S.win)render();else if(canDraw())$('draw').textContent='Piocher ('+S.win+' s)'},1000);
@@ -271,10 +288,10 @@ PK.innerHTML='<div style="width:100%;text-align:center">'+who(q)+' : '+g.length+
 PK.style.display='flex';const r=d.getBoundingClientRect(),w=PK.offsetWidth,h=PK.offsetHeight;
 PK.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px';PK.style.top=(r.bottom+h+8<innerHeight?r.bottom+8:Math.max(4,r.top-h-8))+'px'}
 B.addEventListener('pointerdown',peek);B.addEventListener('pointermove',peek);B.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')PK.style.display='none'});
-const rot=(s,k)=>{const n=s.hand.length,a=x=>Array.from({length:n},(_,i)=>x[((i+k)%n+n)%n]||0),i=x=>((x-k)%n+n)%n;return{...s,hand:a(s.hand),tow:a(s.tow),skip:a(s.skip),turn:i(s.turn),fight:s.fight&&{...s.fight,att:i(s.fight.att),vic:i(s.fight.vic)}}};
+const rot=(s,k)=>{const n=s.hand.length,a=x=>Array.from({length:n},(_,i)=>x[((i+k)%n+n)%n]||0),i=x=>((x-k)%n+n)%n;return{...s,hand:a(s.hand),tow:a(s.tow),skip:a(s.skip),w:a(s.w||[]),turn:i(s.turn),fight:s.fight&&{...s.fight,att:i(s.fight.att),vic:i(s.fight.vic)}}};
 const isAI=p=>!ON||ON.me==0&&(p>=ON.h||ON.gone.includes(p));
 let LAST='',PEER,HOST,GUESTS=[],SIZE=2,STARTED=false,NAME='';
-function sync(){const g=JSON.stringify(rot(S,-ON.me));if(ON.me){if(g!==LAST)HOST.send({s:g})}else GUESTS.forEach((c,i)=>{if(c.last!==g){c.last=g;c.send({s:g,names:ON.names,me:i+1})}});LAST=g}
+function sync(){const g=JSON.stringify({...rot(S,-ON.me),win:0});if(ON.me){if(g!==LAST)HOST.send({s:g})}else GUESTS.forEach((c,i)=>{if(c.last!==g){c.last=g;c.send({s:g,names:ON.names,me:i+1,h:ON.h,gone:ON.gone})}});LAST=g}
 const L=document.createElement('div');L.id='lobby';document.body.append(L);
 const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g stroke="#0c1204" stroke-width="3"><rect x="14" y="66" width="36" height="46" rx="6" fill="#2b333d" transform="rotate(-9 32 89)"/><rect x="70" y="66" width="36" height="46" rx="6" fill="#3f7d0c" transform="rotate(9 88 89)"/><rect x="42" y="60" width="36" height="50" rx="6" fill="#ffffff"/><rect x="42" y="8" width="36" height="48" rx="6" fill="#a4ee2c"/></g><path d="M60 19l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#0c1204"/></svg>';
 const ICON=document.createElement('link');ICON.rel='icon';ICON.href='data:image/svg+xml,'+encodeURIComponent(LOGO);document.head.append(ICON);
@@ -310,19 +327,19 @@ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=[...crypto.getRandomValues(new U
 screen('Création de la partie…',()=>menu());PEER=new Peer('toc-'+code);PEER.on('open',()=>room(code));PEER.on('error',()=>{if(!STARTED)menu('Connexion impossible, réessayez.')});
 PEER.on('connection',c=>{c.on('data',m=>{
 if(m.join){if(STARTED||GUESTS.length>=SIZE-1){c.send({no:'Partie complète ou déjà commencée.'});return}c.nom=clean(String(m.join))||'Joueur';GUESTS.push(c);room(code);return}
-const k=GUESTS.indexOf(c)+1;if(!STARTED||!k||!m.s)return;if(actor()!=k){c.last='';return sync()}c.last=m.s;S=JSON.parse(m.s);sel.clear();render()});
+const k=GUESTS.indexOf(c)+1;if(!STARTED||!k)return;if(m.draw){while(S.hand[k].length<6&&S.deck.length)S.hand[k].push(S.deck.pop());S.v=(S.v||0)+1;return render()}if(!m.s)return;if(actor()!=k||JSON.parse(m.s).v!==S.v){c.last='';return sync()}c.last=m.s;const w=S.win;S=JSON.parse(m.s);S.win=w;sel.clear();render()});
 c.on('close',()=>{const i=GUESTS.indexOf(c);if(i<0||!PEER)return;if(STARTED){ON.gone.push(i+1);render()}else{GUESTS.splice(i,1);room(code)}})})}
 function room(code){screen('Salle d’attente',()=>menu());el('p','Donnez ce code seulement à vos amis');el('div',code,P,null,'code');
 if(location.protocol.startsWith('http')){const link=location.origin+location.pathname+'?salle='+code,q=el('div');q.id='qr';if(window.QRCode)new QRCode(q,{text:link,width:150,height:150});btn('Copier le lien d’invitation',()=>navigator.clipboard.writeText(link))}
 for(let i=0;i<SIZE;i++){const g=GUESTS[i-1],d=el('div','',P,null,'slot');el('span',(i+1)+'. '+(!i?NAME+' (vous)':g?g.nom:'Place libre'),d);
 if(g)el('button','Retirer',d,()=>{g.send({no:'L’hôte vous a retiré.'});GUESTS.splice(i-1,1);setTimeout(()=>g.close(),300);room(code)})}
 btn('Commencer la partie',()=>{STARTED=true;const h=GUESTS.length+1,names=[NAME,...GUESTS.map(g=>g.nom)];while(names.length<SIZE)names.push('Ordi '+(names.length-h+1));
-ON={me:0,h,names,gone:[]};LAST='';NP=SIZE;L.hidden=true;reset()},GUESTS.length<SIZE-1?'Les places libres seront jouées par l’ordinateur':'','main')}
+ON={me:0,h,names,gone:[]};LAST='';SEEN=0;NP=SIZE;L.hidden=true;reset()},GUESTS.length<SIZE-1?'Les places libres seront jouées par l’ordinateur':'','main')}
 function join(code){if(!window.Peer||!code)return menu('Entrez un code (internet obligatoire).');screen('Connexion…',()=>menu());PEER=new Peer();
 PEER.on('error',()=>menu('Code introuvable ou connexion impossible.'));
 PEER.on('open',()=>{HOST=PEER.connect('toc-'+code,{reliable:true});
 HOST.on('open',()=>{HOST.send({join:NAME});screen('Vous êtes connecté',()=>menu());el('p','Attendez que l’hôte commence la partie.')});
-HOST.on('data',m=>{if(m.no)return menu(m.no);ON={me:m.me,h:0,names:m.names,gone:[]};LAST=m.s;S=rot(JSON.parse(m.s),m.me);sel.clear();L.hidden=true;render()});
+HOST.on('data',m=>{if(m.no)return menu(m.no);const w=ON&&S?S.win:0;if(!ON)SEEN=0;ON={me:m.me,h:m.h,names:m.names,gone:m.gone};LAST=m.s;S=rot(JSON.parse(m.s),m.me);S.win=w;sel.clear();L.hidden=true;render()});
 HOST.on('close',()=>{if(PEER)menu('L’hôte a quitté la partie.')})})}
 menu();
 </script></body></html>
