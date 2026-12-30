@@ -288,7 +288,6 @@ setInterval(()=>{const f=S&&S.fight;if(!f||S.over||!f.def||f.vic||S.cd==1&&G)ret
 setInterval(()=>{if(!S||!(S.ask>0)||S.ask==1&&G)return;if(!--S.ask)render();else $('msg').textContent='Bloqué ! Jouez le Bouclier : '+S.ask+' s'},1000);
 setInterval(()=>{if(!S||!(S.win>0)||S.win==1&&G)return;if(!--S.win)render();else if(canDraw())$('draw').textContent='Piocher ('+S.win+' s)'},1000);
 
-S&&S.tow&&!S.over?render():start();
 
 const PK=document.createElement('div');PK.style.cssText='position:fixed;z-index:999;display:none;pointer-events:none;flex-wrap:wrap;justify-content:center;gap:4px;max-width:min(330px,92vw);padding:8px;background:#000d;border:1px solid #d8b87a;border-radius:10px;color:#fff;font:14px sans-serif';document.body.append(PK);
 function peek(e){const d=!G||e.type=='pointerdown'?e.target.closest('.c'):null;let g,q;if(d)S.tow.forEach((t,a)=>{if(a)t.forEach(x=>{if(x.includes(d.dataset.c)){g=x;q=a}})});
