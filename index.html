@@ -100,8 +100,9 @@ dialog{width:94vw;max-height:85dvh;font-size:16px;padding:14px}}
 
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet"></head><body>
 <div id="board"><div class="z" id="zA">Attaquer</div><div class="z" id="zL">Attaquer</div><div class="z" id="zR">Attaquer</div><span id="dir"></span><div class="z" id="zF">Combat</div><div class="z" id="zB">Brûler</div><div class="z" id="zT">Construire</div><button id="draw" hidden></button><span class="tag" id="p1"></span><span class="tag" id="p0"></span><span class="tag" id="msg" aria-live="polite"></span><span class="tag" id="log"></span><span class="tag" id="deckn"></span></div>
-<div class="bar" id="act"></div><div class="bar"><button class="small" id="help">Règles</button><button class="small" id="new">Nouvelle partie</button></div>
+<div class="bar" id="act"></div><div class="bar"><button class="small" id="help">Règles</button><button class="small" id="new">← Menu</button></div>
 <dialog id="dlg"><div id="txt"></div><button onclick="dlg.close()">Fermer</button></dialog>
+<style>#new{position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:600;min-height:40px;padding:6px 14px;margin:0}</style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -251,14 +252,15 @@ else{const q=seat(z),top=S.tow[q].at(-1);if(top&&ids.every(i=>usable(h[i],ty(top
 render();if(err)$('msg').textContent=err}
 $('act').onclick=e=>{const a=e.target.dataset.a;if(!a||actor()!=0)return;const ids=[...sel];sel.clear();
 ({build:()=>build(0,ids),burn:()=>burn(0,ids[0]),recover:()=>recover(0,ids),attack:()=>attack(0),fight:()=>strike(ids),pass:yieldFight,end:endTurn})[a]();render()};
-$('new').onclick=()=>ON?location.reload():menu();
+let leave=0;$('new').onclick=()=>{const b=$('new');if(!leave){b.textContent='Quitter ? Touchez encore';leave=setTimeout(()=>{leave=0;b.textContent='← Menu'},3000);return}
+clearTimeout(leave);leave=0;b.textContent='← Menu';clearTimeout(timer);S=null;sel.clear();Object.values(els).forEach(e=>e.remove());els={};PK.style.display='none';$('dlg').close();menu()};
 $('txt').onclick=e=>{const n=+e.target.dataset.n;if(n){NP=n;dlg.close();reset()}};
 $('help').onclick=()=>show('<h2>Règles</h2>2 actions par tour. Touchez pour sélectionner plusieurs cartes, puis glissez-les. Les cartes brûlées ou déjà jouées sont hors jeu. Combat : le gagnant ajoute au groupe toutes les cartes jouées, Gold et Silver comprises. Vous attaquez l’adversaire de votre choix. Construire : 2 cartes ou plus, avec au moins une carte de base ; on peut ajouter des cartes identiques, Silver et Gold, chacune compte comme une carte de base. Attaquer : seul le sommet adverse, avec le même type, Silver (1) ou Gold (2). Défendre avec une puissance au moins égale. Brûler : défausser 1 ou 2 cartes (1 action).  Au début de votre tour et après chaque attaque ou défense, vous avez 7 secondes pour toucher « Piocher » et remonter à 6 cartes. Double Prix : glissez-la sur un de vos groupes pour doubler sa valeur (1 action, une seule par groupe). Stop : glissez-la vers un adversaire pour le bloquer à son prochain tour (1 action) : il peut seulement se défendre. Double Action : glissez-la au centre pour avoir 4 actions ce tour. Barrière : glissez-la sur votre groupe pour le protéger (1 action). Bolt Cutter : attaquez un groupe protégé avec le Bolt Cutter et vos cartes ensemble. Selector : glissez-la seule sur n’importe quel groupe adverse pour le voler, sans carte de base (1 action). Groupe avec barrière : jouez Selector + Bolt Cutter ensemble. L’adversaire peut annuler le vol avec le Bouclier. La Barrière se pose seulement sur votre groupe du dessus. Bouclier Total : quand on vous attaque ou vous bloque, glissez-le au centre pour annuler l’attaque ou le blocage. La partie se termine quand la pioche est vide et que plus personne ne peut former ou attaquer.<br>Points par groupe de 2, 3, 4, 5 cartes : 50, 125, 225, 350. Chaque partie utilise 4 types de cartes. Paquet : 126 cartes à 2 joueurs, 234 à 4.');
 addEventListener('resize',()=>S&&render());
 $('draw').onclick=()=>{if(!canDraw())return;while(S.hand[0].length<6&&S.deck.length)S.hand[0].push(S.deck.pop());S.win=0;sel.clear();render()};
 setInterval(()=>{const f=S&&S.fight;if(!f||S.over||!f.def||f.vic||S.cd==1&&G)return;if(!--S.cd){sel.clear();yieldFight();render()}else $('msg').textContent=f.steal?'Vol ! Bouclier ou Passer : '+S.cd+' s':'Défendez (puissance '+f.need+') : '+S.cd+' s'},1000);
-setInterval(()=>{if(!(S.ask>0)||S.ask==1&&G)return;if(!--S.ask)render();else $('msg').textContent='Bloqué ! Jouez le Bouclier : '+S.ask+' s'},1000);
-setInterval(()=>{if(!(S.win>0)||S.win==1&&G)return;if(!--S.win)render();else if(canDraw())$('draw').textContent='Piocher ('+S.win+' s)'},1000);
+setInterval(()=>{if(!S||!(S.ask>0)||S.ask==1&&G)return;if(!--S.ask)render();else $('msg').textContent='Bloqué ! Jouez le Bouclier : '+S.ask+' s'},1000);
+setInterval(()=>{if(!S||!(S.win>0)||S.win==1&&G)return;if(!--S.win)render();else if(canDraw())$('draw').textContent='Piocher ('+S.win+' s)'},1000);
 
 S&&S.tow&&!S.over?render():start();
 
