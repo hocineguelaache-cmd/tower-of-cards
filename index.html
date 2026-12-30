@@ -83,6 +83,21 @@ button{font:700 italic 20px 'Barlow Condensed',sans-serif;border:2px solid #a4ee
 .c.pile img{filter:grayscale(1) brightness(.6)}
 </style>
 <style>#draw{font-size:22px!important;font-weight:800;padding:14px 28px!important;min-width:200px;min-height:56px;white-space:nowrap;z-index:500!important;border-radius:30px;box-shadow:0 0 0 3px #fff,0 6px 18px #0009}#draw[hidden]{display:none!important}</style>
+<style>
+html,body{overscroll-behavior:none}body{height:100vh;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+#board{touch-action:none;min-height:0}input{user-select:text}
+@media(max-width:600px){
+#board{margin:3px;border-width:6px;border-radius:18px}
+.tag{font-size:14px;padding:2px 8px}#msg{font-size:18px;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#log{font-size:12px;max-width:60%;overflow:hidden;text-overflow:ellipsis}#deckn{font-size:13px}
+.bar{gap:6px;padding:4px 6px 8px}.bar button{min-height:46px;font-size:18px;border-width:3px;padding:6px 16px}
+#act .end{min-width:44vw}
+#draw{font-size:19px!important;min-width:0;min-height:50px;padding:10px 16px!important}
+#lobby{gap:10px;font-size:15px}#lobby input{width:min(300px,90vw)}#lobby button{min-height:46px}
+dialog{width:94vw;max-height:85dvh;font-size:16px;padding:14px}}
+@media(max-height:500px){.bar{padding:2px 6px 4px}.bar button{padding:2px 14px;font-size:15px;border-width:2px}#board{margin:2px;border-width:4px}.tag{font-size:12px}#lobby{justify-content:flex-start}}
+</style>
+
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet"></head><body>
 <div id="board"><div class="z" id="zA">Attaquer</div><div class="z" id="zL">Attaquer</div><div class="z" id="zR">Attaquer</div><span id="dir"></span><div class="z" id="zF">Combat</div><div class="z" id="zB">Brûler</div><div class="z" id="zT">Construire</div><button id="draw" hidden></button><span class="tag" id="p1"></span><span class="tag" id="p0"></span><span class="tag" id="msg" aria-live="polite"></span><span class="tag" id="log"></span><span class="tag" id="deckn"></span></div>
 <div class="bar" id="act"></div><div class="bar"><button class="small" id="help">Règles</button><button class="small" id="new">Nouvelle partie</button></div>
@@ -157,7 +172,7 @@ else if(h.length&&(!S.deck.length||h.length>5&&S.left==2))burn(p,Math.max(0,h.fi
 else endTurn();
 render()}
 const canDraw=()=>!ON&&!S.over&&S.win>0&&S.deck.length>0&&S.hand[0].length<6;
-function layout(){const B=$('board'),W=B.clientWidth,H=B.clientHeight,cw=Math.min(92,W/5.4,H/8.5),ch=cw*4/3,at={};B.style.setProperty('--cw',cw+'px');
+function layout(){const B=$('board'),W=B.clientWidth,H=B.clientHeight,cw=Math.min(92,W/(W<600?4.6:5.4),H/(W<600?8:H<450?7:8.5)),ch=cw*4/3,at={};B.style.setProperty('--cw',cw+'px');
 const put=(c,x,y,z,o={})=>at[c]={x,y,z,r:0,s:1,...o},dx=W*.39,dy=H*.38;
 S.deck.forEach((c,i)=>put(c,dx-i*.06,dy-i*.12,i>>1,{back:1}));
 const kinds=[...new Set(S.pile.map(ty))];S.pile.forEach((c,i)=>{const k=kinds.indexOf(ty(c));put(c,W*.57+(k%2)*cw*.48,H*.35+(k>>1)*ch*.18,30+i,{s:.48,pile:1})});
@@ -259,37 +274,53 @@ const isAI=p=>!ON||ON.me==0&&(p>=ON.h||ON.gone.includes(p));
 let LAST='',PEER,HOST,GUESTS=[],SIZE=2,STARTED=false,NAME='';
 function sync(){const g=JSON.stringify(rot(S,-ON.me));if(ON.me){if(g!==LAST)HOST.send({s:g})}else GUESTS.forEach((c,i)=>{if(c.last!==g){c.last=g;c.send({s:g,names:ON.names,me:i+1})}});LAST=g}
 const L=document.createElement('div');L.id='lobby';document.body.append(L);
-const CSS=document.createElement('style');CSS.textContent='#lobby{position:fixed;inset:0;z-index:2000;background:#0b1f16f2;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:16px;overflow:auto;font:16px sans-serif;text-align:center}#lobby[hidden]{display:none}#lobby button,#lobby input{font-size:17px;padding:10px 16px;border-radius:10px;border:1px solid #d8b87a;background:#fff;color:#111}#lobby button{background:#86cc18;font-weight:700}#qr:not(:empty){background:#fff;padding:10px}.code{font:800 36px monospace;letter-spacing:6px}';document.head.append(CSS);
-const el=(tag,text,parent=L,fn)=>{const e=document.createElement(tag);e.textContent=text||'';if(fn)e.onclick=fn;parent.append(e);return e};
-const row=()=>{const r=el('div');r.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';return r};
+const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g stroke="#0c1204" stroke-width="3"><rect x="14" y="66" width="36" height="46" rx="6" fill="#2b333d" transform="rotate(-9 32 89)"/><rect x="70" y="66" width="36" height="46" rx="6" fill="#3f7d0c" transform="rotate(9 88 89)"/><rect x="42" y="60" width="36" height="50" rx="6" fill="#ffffff"/><rect x="42" y="8" width="36" height="48" rx="6" fill="#a4ee2c"/></g><path d="M60 19l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#0c1204"/></svg>';
+const ICON=document.createElement('link');ICON.rel='icon';ICON.href='data:image/svg+xml,'+encodeURIComponent(LOGO);document.head.append(ICON);
+const CSS=document.createElement('style');CSS.textContent=`#lobby{position:fixed;inset:0;z-index:2000;display:flex;overflow:auto;padding:16px;background:radial-gradient(ellipse at center,#1a222b,#0b0f14 75%);color:#ffffff}#lobby[hidden]{display:none}
+#lobby .panel{margin:auto;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;text-align:center;padding:22px;background:#0b0f14ee;border:2px solid #a4ee2c;border-radius:20px;box-shadow:0 0 30px #a4ee2c22,0 20px 50px #000a}
+#lobby .logo svg{width:96px;height:96px}#lobby h1{font:italic 700 40px 'Barlow Condensed',sans-serif}#lobby h2{font-size:28px}
+#lobby button{width:100%;min-height:52px;margin:0;font-size:21px;border:2px solid #a4ee2c;border-radius:14px;background:linear-gradient(#29313a,#0c0f13);color:#ffffff;box-shadow:0 4px 0 #2f5c08}
+#lobby button.main{background:linear-gradient(#c9ff5c,#72b814);color:#0c1204;text-shadow:none}#lobby button.back{width:auto;align-self:flex-start;min-height:36px;font-size:16px;border-width:1px;padding:2px 14px}
+#lobby input{width:100%;min-height:50px;font:700 20px 'Barlow Condensed',sans-serif;text-align:center;border-radius:12px;border:2px solid #a4ee2c;background:#fff;color:#111}
+#lobby small{display:block;font-size:15px;opacity:.75}#lobby .msg{background:#3f7d0c;color:#fff;border-radius:10px;padding:8px}
+#lobby .code{font:800 34px monospace;letter-spacing:6px;border:2px dashed #a4ee2c;border-radius:12px;padding:8px}
+#lobby .slot{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:4px 12px;border-radius:10px;background:#ffffff12}#lobby .slot button{width:auto;min-height:30px;font-size:15px}
+#lobby button,#lobby input{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;border-radius:6px}#lobby .msg{background:#3a1512;border-left:4px solid #ff4438}
+dialog{border:2px solid #a4ee2c;background:#0b0f14;box-shadow:0 0 30px #a4ee2c33}dialog button{margin:4px}
+#qr{align-self:center;background:#fff;padding:10px;border-radius:10px}`;document.head.append(CSS);
+let P;
+const el=(tag,text,parent=P,fn,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(fn)e.onclick=fn;if(cls)e.className=cls;parent.append(e);return e};
+const btn=(t,fn,sub,cls)=>{const b=el('button',t,P,fn,cls);if(sub)el('small',sub,b);return b};
 const clean=t=>t.replace(/[<>&"']/g,'').trim().slice(0,14);
-function screen(title){L.hidden=false;L.textContent='';el('h2',title)}
-function menu(msg){clearTimeout(timer);screen('Tower of Cards');if(msg)el('p',msg);
-el('b','Contre l’ordinateur');let r=row();[2,3,4].forEach(n=>el('button',n+' joueurs',r,()=>{ON=null;NP=n;L.hidden=true;reset()}));
-let saved;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(saved&&saved.tow&&!saved.over)el('button','Continuer la partie',L,()=>{ON=null;S=saved;L.hidden=true;render()});
-el('b','Avec des amis (partie privée)');const nm=el('input');nm.placeholder='Votre pseudo';nm.value=NAME;const get=()=>NAME=clean(nm.value)||'Joueur';
-r=row();[2,3,4].forEach(n=>el('button','Créer à '+n,r,()=>{get();create(n)}));
-const c=el('input');c.placeholder='Code de la partie';c.value=new URLSearchParams(location.search).get('salle')||'';
-el('button','Rejoindre',L,()=>{get();join(c.value.trim().toUpperCase())})}
+function screen(title,back){L.hidden=false;L.textContent='';P=el('div','',L,null,'panel');if(back)btn('← Retour',back,'','back');if(title)el('h2',title)}
+function menu(msg){clearTimeout(timer);if(PEER){const p=PEER;PEER=null;p.destroy()}ON=null;screen();el('div','',P,null,'logo').innerHTML=LOGO;el('h1','Tower of Cards');el('p','Construisez, attaquez, défendez.');if(msg)el('p',msg,P,null,'msg');
+let v;try{v=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(v&&v.tow&&!v.over)btn('Continuer la partie',()=>{S=v;L.hidden=true;render()},'','main');
+btn('Jouer contre l’ordinateur',solo,'','main');btn('Jouer avec des amis',friends);btn('Règles du jeu',()=>$('help').onclick())}
+function counts(fn,subs){[2,3,4].forEach((n,i)=>btn(n+' joueurs',()=>fn(n),subs[i]))}
+function solo(){screen('Combien de joueurs ?',()=>menu());counts(n=>{ON=null;NP=n;L.hidden=true;reset()},['Vous contre 1 ordinateur','Vous contre 2 ordinateurs','Vous contre 3 ordinateurs'])}
+function friends(){screen('Partie privée',()=>menu());el('p','Votre pseudo');const i=el('input');i.value=NAME;i.maxLength=14;const go=f=>()=>{NAME=clean(i.value)||'Joueur';f()};
+btn('Créer une partie',go(pick),'Vous invitez vos amis','main');btn('Rejoindre une partie',go(enter),'Avec le code reçu')}
+function pick(){screen('Taille de la partie',friends);counts(create,['1 contre 1','Les places libres vont à l’ordinateur','Les places libres vont à l’ordinateur'])}
+function enter(){screen('Rejoindre',friends);el('p','Code de la partie');const c=el('input');c.maxLength=6;c.value=new URLSearchParams(location.search).get('salle')||'';c.style.textTransform='uppercase';btn('Entrer',()=>join(c.value.trim().toUpperCase()),'','main')}
 function create(n){if(!window.Peer)return menu('Mode en ligne indisponible : vérifiez internet.');SIZE=n;GUESTS=[];STARTED=false;
 const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%32]).join('');
-screen('Création de la partie…');PEER=new Peer('toc-'+code);PEER.on('open',()=>room(code));PEER.on('error',()=>{if(!STARTED)menu('Connexion impossible, réessayez.')});
+screen('Création de la partie…',()=>menu());PEER=new Peer('toc-'+code);PEER.on('open',()=>room(code));PEER.on('error',()=>{if(!STARTED)menu('Connexion impossible, réessayez.')});
 PEER.on('connection',c=>{c.on('data',m=>{
 if(m.join){if(STARTED||GUESTS.length>=SIZE-1){c.send({no:'Partie complète ou déjà commencée.'});return}c.nom=clean(String(m.join))||'Joueur';GUESTS.push(c);room(code);return}
 const k=GUESTS.indexOf(c)+1;if(!STARTED||!k||!m.s)return;if(actor()!=k){c.last='';return sync()}c.last=m.s;S=JSON.parse(m.s);sel.clear();render()});
-c.on('close',()=>{const i=GUESTS.indexOf(c);if(i<0)return;if(STARTED){ON.gone.push(i+1);render()}else{GUESTS.splice(i,1);room(code)}})})}
-function room(code){screen('Salle privée ('+SIZE+' joueurs)');el('p','Donnez ce code seulement à vos amis :');el('div',code).className='code';
-if(location.protocol.startsWith('http')){const link=location.origin+location.pathname+'?salle='+code,q=el('div');q.id='qr';if(window.QRCode)new QRCode(q,{text:link,width:170,height:170});el('button','Copier le lien',L,()=>navigator.clipboard.writeText(link))}
-el('p','1. '+NAME+' (vous)');GUESTS.forEach((g,i)=>{const p=el('p',(i+2)+'. '+g.nom+' ');el('button','Retirer',p,()=>{g.send({no:'L’hôte vous a retiré.'});GUESTS.splice(i,1);setTimeout(()=>g.close(),300);room(code)})});
-const free=SIZE-1-GUESTS.length;if(free)el('p',free+' place(s) libre(s) : remplacées par l’ordinateur si vous commencez.');
-el('button','Commencer',L,()=>{STARTED=true;const h=GUESTS.length+1,names=[NAME,...GUESTS.map(g=>g.nom)];while(names.length<SIZE)names.push('Ordi '+(names.length-h+1));
-ON={me:0,h,names,gone:[]};LAST='';NP=SIZE;L.hidden=true;reset()})}
-function join(code){if(!window.Peer||!code)return menu('Entrez un code (internet obligatoire).');screen('Connexion…');PEER=new Peer();
+c.on('close',()=>{const i=GUESTS.indexOf(c);if(i<0||!PEER)return;if(STARTED){ON.gone.push(i+1);render()}else{GUESTS.splice(i,1);room(code)}})})}
+function room(code){screen('Salle d’attente',()=>menu());el('p','Donnez ce code seulement à vos amis');el('div',code,P,null,'code');
+if(location.protocol.startsWith('http')){const link=location.origin+location.pathname+'?salle='+code,q=el('div');q.id='qr';if(window.QRCode)new QRCode(q,{text:link,width:150,height:150});btn('Copier le lien d’invitation',()=>navigator.clipboard.writeText(link))}
+for(let i=0;i<SIZE;i++){const g=GUESTS[i-1],d=el('div','',P,null,'slot');el('span',(i+1)+'. '+(!i?NAME+' (vous)':g?g.nom:'Place libre'),d);
+if(g)el('button','Retirer',d,()=>{g.send({no:'L’hôte vous a retiré.'});GUESTS.splice(i-1,1);setTimeout(()=>g.close(),300);room(code)})}
+btn('Commencer la partie',()=>{STARTED=true;const h=GUESTS.length+1,names=[NAME,...GUESTS.map(g=>g.nom)];while(names.length<SIZE)names.push('Ordi '+(names.length-h+1));
+ON={me:0,h,names,gone:[]};LAST='';NP=SIZE;L.hidden=true;reset()},GUESTS.length<SIZE-1?'Les places libres seront jouées par l’ordinateur':'','main')}
+function join(code){if(!window.Peer||!code)return menu('Entrez un code (internet obligatoire).');screen('Connexion…',()=>menu());PEER=new Peer();
 PEER.on('error',()=>menu('Code introuvable ou connexion impossible.'));
 PEER.on('open',()=>{HOST=PEER.connect('toc-'+code,{reliable:true});
-HOST.on('open',()=>{HOST.send({join:NAME});screen('Connecté');el('p','Attendez que l’hôte commence la partie.')});
-HOST.on('data',m=>{if(m.no){PEER.destroy();ON=null;return menu(m.no)}ON={me:m.me,h:0,names:m.names,gone:[]};LAST=m.s;S=rot(JSON.parse(m.s),m.me);sel.clear();L.hidden=true;render()});
-HOST.on('close',()=>{ON=null;menu('L’hôte a quitté la partie.')})})}
+HOST.on('open',()=>{HOST.send({join:NAME});screen('Vous êtes connecté',()=>menu());el('p','Attendez que l’hôte commence la partie.')});
+HOST.on('data',m=>{if(m.no)return menu(m.no);ON={me:m.me,h:0,names:m.names,gone:[]};LAST=m.s;S=rot(JSON.parse(m.s),m.me);sel.clear();L.hidden=true;render()});
+HOST.on('close',()=>{if(PEER)menu('L’hôte a quitté la partie.')})})}
 menu();
 </script></body></html>
