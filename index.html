@@ -104,6 +104,7 @@ dialog{width:94vw;max-height:85dvh;font-size:16px;padding:14px}}
 <div class="bar" id="act"></div><div class="bar"><button class="small" id="help">Règles</button><button class="small" id="new">← Menu</button></div>
 <dialog id="dlg"><div id="txt"></div><button onclick="dlg.close()">Fermer</button></dialog>
 <style>#new{position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:600;min-height:40px;padding:6px 14px;margin:0}</style>
+<style>.c img{transition:transform .12s}.c.aim img{transform:scale(1.55);outline:3px solid #ffe14a;box-shadow:0 0 22px #ffe14a}</style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -221,14 +222,22 @@ let G;const B=$('board'),zones=['zT','zB','zA','zL','zR','zF'],seat=z=>({zA:S.ha
 const zoneAt=(x,y)=>zones.find(z=>{const r=$(z).getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
 function targets(){if(S.ask)return ty(G.c)=='shield'&&G.ids.length==1?['zF','zT']:[];if(!S.fight&&S.skip[0])return[];if(S.claim)return G.d.claim?['zT']:[];if(actor()!=0||S.over)return[];if(S.fight)return G.pile?[]:['zF',S.fight.def?'zT':S.hand.length<3?'zA':[,'zL','zA','zR'][S.fight.vic]];if(!S.left)return !G.pile&&ty(G.c)=='action'&&G.ids.length==1&&!S.boost?['zF']:[];return G.pile?['zT']:['zT','zB','zA','zL','zR',...(ty(G.c)=='action'&&G.ids.length==1&&!S.boost?['zF']:[])]}
 B.style.setProperty('--back','url('+IMG.back+')');
+const special=()=>G&&G.d.me&&!S.fight&&actor()==0&&S.left>0&&!S.over&&!S.ask?G.ids.map(i=>ty(S.hand[0][i])).filter(t=>t=='selector'||t=='cutter'):[];
+function pickGroup(x,y){let best=null,min=Math.max(55,parseFloat(B.style.getPropertyValue('--cw'))*.9);S.tow.forEach((t,q)=>{if(q)t.forEach((g,j)=>g.forEach(c=>{const r=els[c].getBoundingClientRect(),d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(d<min){min=d;best={q,j}}}))});return best}
+let aimed=[];
+function aim(x,y){aimed.forEach(([el,z])=>{el.classList.remove('aim');el.style.zIndex=z});aimed=[];const k=special(),r=k.length&&pickGroup(x,y);if(!r)return;
+S.tow[r.q][k.includes('selector')?r.j:S.tow[r.q].length-1].forEach((c,i)=>{const el=els[c];aimed.push([el,el.style.zIndex]);el.classList.add('aim');el.style.zIndex=260+i})}
 B.onpointerdown=e=>{const d=e.target.closest('.c');if(!d||G)return;const c=d.dataset.c;let ids=[];
 if(d.me){const i=d.me-1;ids=sel.has(i)?[...sel]:[i]}
 G={d,c,ids,pile:d.pile,x:e.clientX,y:e.clientY,move:false,els:d.me?ids.map(i=>els[S.hand[0][i]]):d.claim?S.claim.map(c=>els[c]):[d]};G.base=G.els.map(x=>x.style.transform);B.setPointerCapture(e.pointerId)};
 B.onpointermove=e=>{if(!G)return;const dx=e.clientX-G.x,dy=e.clientY-G.y;if(!G.move&&Math.hypot(dx,dy)<9)return;if(!G.d.me&&!G.d.claim)return;G.move=true;
-G.els.forEach((x,i)=>{x.style.transition='none';x.style.zIndex=300+i;x.style.transform=`translate(${dx}px,${dy}px) `+G.base[i]});
+const br=B.getBoundingClientRect(),cw=parseFloat(B.style.getPropertyValue('--cw')),many=G.d.me&&G.els.length>1;
+G.els.forEach((x,i)=>{x.style.transition='none';x.style.zIndex=300+i;x.style.transform=many?`translate(${e.clientX-br.left-B.clientLeft-cw/2+i*9}px,${e.clientY-br.top-B.clientTop-cw*2/3+i*14}px) scale(.85)`:`translate(${dx}px,${dy}px) `+G.base[i]});
+aim(e.clientX,e.clientY);
 const t=targets(),z=zoneAt(e.clientX,e.clientY);zones.forEach(k=>$(k).classList.toggle('ok',k==z&&t.includes(k)))};
 B.onpointercancel=()=>drop();B.onpointerup=e=>drop(e);
-function drop(e){const g=G;if(!g)return;const z=e&&zoneAt(e.clientX,e.clientY),ok=g.move&&targets().includes(z)&&!(/z[LAR]/.test(z)&&seat(z)>=S.hand.length);G=null;
+function drop(e){const g=G;if(!g)return;let z=e&&zoneAt(e.clientX,e.clientY);const kind=special(),hit=e&&kind.length?pickGroup(e.clientX,e.clientY):null;if(hit&&!kind.includes('selector'))z=S.hand.length<3?'zA':[,'zL','zA','zR'][hit.q];
+const ok=g.move&&(!!hit||targets().includes(z)&&!(/z[LAR]/.test(z)&&seat(z)>=S.hand.length));aimed=[];G=null;
 g.els.forEach((x,i)=>{x.style.transition='';x.style.transform=g.base[i]});zones.forEach(k=>$(k).classList.remove('ok'));
 if(!e)return render();
 if(S.claim&&(g.d.claim||g.move)){if(g.d.claim&&(!g.move||ok))settle(true);return render()}
@@ -242,7 +251,7 @@ else if(g.pile){const t=ty(g.c);let m=[...sel].filter(i=>ty(h[i])==t);if(!m.leng
 if(T.includes(t)&&m.length){sel.clear();recover(0,m)}else err='Il faut une carte identique en main.'}
 else if(f&&n[0]=='shield'&&ids.length==1){if(f.def){sel.clear();shield(0)}else err='Le Bouclier sert seulement à vous défendre.'}
 else if(f){if(ids.every(i=>usable(h[i],f.type))&&ids.reduce((s,i)=>s+pw(h[i]),0)>=(f.def?f.need:1)){sel.clear();strike(ids)}else err='Cartes ou puissance insuffisantes.'}
-else if(n.includes('selector')&&z!='zB'){const under=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.dataset&&x.dataset.c).filter(Boolean);let q=-1,j=-1;S.tow.forEach((t,a)=>{const b=a?t.findIndex(g=>g.some(c=>under.includes(c))):-1;if(b>=0){q=a;j=b}});
+else if(n.includes('selector')&&(hit||z!='zB')){const q=hit?hit.q:-1,j=hit?hit.j:-1;
 if(q<0)err='Posez le Selector sur le groupe à voler.';else if(n.some(x=>x!='selector'&&x!='cutter'))err='Le Selector se joue seul (ou avec le Bolt Cutter).';else if(locked(S.tow[q][j])&&!n.includes('cutter'))err='Groupe avec barrière : jouez Selector + Bolt Cutter ensemble.';else{sel.clear();steal(0,q,j)}}
 else if(n[0]=='action'&&ids.length==1&&(z=='zF'||z=='zT')){if(S.boost)err='Double Action : une seule fois par tour.';else{sel.clear();boost(0,ids[0])}}
 else if(z=='zF'&&n[0]=='reverse'){const i=ids[0];sel.clear();reverse(0,i)}
