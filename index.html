@@ -131,7 +131,7 @@ const actor=()=>S.fight?(S.fight.def?S.fight.vic:S.fight.att):S.turn;
 function attack(p,q,j=S.tow[q].length-1){const g=S.tow[q][j];S.left--;S.fight={att:p,vic:q,idx:j,bar:[S.cutb,S.cutb=null][0],def:false,type:ty(g[0]),need:0,cards:[]};log(who(p)+' : attaque sur '+ty(g[0])+'.')}
 function strike(ids){const f=S.fight,p=actor(),c=take(p,ids);log(who(p)+' joue '+c.length+' carte(s) de sa main : '+c.map(ty).join(', '));f.cards.push(...c);f.need=c.reduce((s,x)=>s+pw(x),0);f.def=!f.def;if(f.def)S.cd=10;fill(p);win(p)}
 function yieldFight(){const f=S.fight,g=S.tow[f.vic][f.idx];g.push(...f.cards);if(f.def){S.tow[f.att].push(S.tow[f.vic].splice(f.idx,1)[0]);log(who(f.att)+' gagne un groupe de '+g.length+' !')}else log(who(f.vic)+' garde un groupe de '+g.length+'.');fill(f.att);fill(f.vic);win(f.att);win(f.vic);S.fight=null}
-const free=g=>!g.some(c=>ty(c)=='double');
+const free=g=>!g.some(c=>ty(c)=='double'||ty(c)=='barrier');
 function dbl(p,i,j){S.tow[p][j].push(...take(p,[i]));S.left--;log(who(p)+(ty(S.tow[p][j].at(-1))=='double'?' : prix doublé !':' : groupe protégé !'))}
 function block(p,i,q){const[c]=take(p,[i]);S.skip[q]=c;S.left--;log(who(p)+' bloque '+who(q)+' pour un tour.');if(hasSh(q)){if(q||ON){discard(q,hasSh(q));S.pile.push(c);S.skip[q]=0;log(who(q)+' : Bouclier, blocage annulé !')}else S.ask=10}}
 const locked=g=>g.some(c=>ty(c)=='barrier'),open=(p,w)=>!locked(w.at(-1))||S.hand[p].some(c=>ty(c)=='cutter');
@@ -275,11 +275,11 @@ silver:['Silver','Remplace une carte de base avec une puissance de 1. Peut aussi
 double:['Double Prix','Glissez-la sur un de vos groupes pour doubler sa valeur. Coûte 1 action, une seule par groupe.'],
 action:['Double Action','Glissez-la au centre pour avoir 2 actions de plus. Une seule fois par tour.'],
 stop:['Stop','Glissez-la vers un adversaire pour bloquer son prochain tour. Coûte 1 action.'],
-barrier:['Barrière','Protège votre groupe du dessus. Coûte 1 action.'],
+barrier:['Barrière','Protège votre groupe du dessus. Coûte 1 action. Tant qu’elle est là, on ne peut rien ajouter à ce groupe.'],
 cutter:['Bolt Cutter','Casse une barrière : jouez-le avec vos cartes d’attaque ou avec le Selector.'],
 selector:['Selector','Glissez-la sur n’importe quel groupe adverse pour le voler, sans carte de base. Avec une barrière, ajoutez le Bolt Cutter.'],
 shield:['Bouclier','Annule une attaque, un vol ou un Stop. En ligne, il se joue tout seul contre Stop.']};
-$('help').onclick=()=>{show('<h2>Règles</h2><p>2 actions par tour. Construire : 2 cartes ou plus. Attaquer : le groupe du dessus. Défendre avec une puissance au moins égale. Brûler : défausser 1 ou 2 cartes. Le bouton « Piocher » remonte la main à 6 cartes (7 secondes).</p><div id="cards" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0"></div><div id="info" style="min-height:96px;border:1px solid #a4ee2c;border-radius:8px;padding:8px">Touchez une carte pour voir ce qu’elle fait.</div><form method="dialog" style="text-align:center;margin-top:10px"><button>Fermer</button></form>');
+$('help').onclick=()=>{show('<h2>Règles</h2><p>2 actions par tour. Construire : 2 cartes ou plus. Attaquer : le groupe du dessus. Défendre avec une puissance au moins égale. Brûler : défausser 1 ou 2 cartes. Le bouton « Piocher » remonte la main à 6 cartes (7 secondes).</p><div id="cards" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0"></div><div id="info" style="min-height:96px;border:1px solid #a4ee2c;border-radius:8px;padding:8px">Touchez une carte pour voir ce qu’elle fait.</div>');
 Object.entries(INFO).forEach(([k,[name,text]])=>{if(!IMG[k])return;const im=new Image();im.src=IMG[k];im.alt=name;im.tabIndex=0;im.style.cssText='width:58px;cursor:pointer;margin:0';
 im.onclick=im.onfocus=()=>{$('cards').querySelectorAll('img').forEach(x=>x.style.outline='');im.style.outline='3px solid #a4ee2c';$('info').innerHTML='<b>'+name+'</b><br>'+text};$('cards').append(im)})};
 addEventListener('resize',()=>S&&render());
